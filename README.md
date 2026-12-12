@@ -215,19 +215,48 @@ cd dsh_stock_quant
 
 ---
 
-## 数据服务（可选但推荐）
+## 数据服务
 
 观澜台从 `feed/` 里的数据服务取数据。没有它也能用，只是 K 线显示"数据不可用"。
 
+### 首次部署
+
 ```bash
 cd feed
-pip install -r requirements.txt    # duckdb, pyarrow, requests
-python -m src.import_local         # 从通达信本地目录导入 5 年日线
-python -m src.http.server          # 起服务（127.0.0.1:8090，Ctrl+C 停止）
+pip install -r requirements.txt        # duckdb, pyarrow, requests
+python -m src.import_local             # 从通达信本地目录导入（约 20 分钟 / 5 年）
 ```
 
-**插件会自动拉起它**——你不需要手动 `cd feed && python -m src.http.server`。
-如果自动拉起失败，界面会明确告诉你怎么手动起。
+**通达信目录**默认 `C:\new_tdx64`，不在这个位置就指定：
+
+```bash
+python -m src.import_local --tdx "D:\你的通达信目录"
+```
+
+导入后会生成 `feed/data/quant.duckdb`（约 3GB，**不进仓库**）。
+
+### 日常启动
+
+```bash
+cd feed && python -m src.http.server   # 127.0.0.1:8090，Ctrl+C 停止
+```
+
+**插件会尝试自动拉起它。** 如果失败，界面会明确显示手动命令。
+
+### 数据从哪来
+
+| 来源 | 内容 | 说明 |
+|---|---|---|
+| 通达信本地 `vipdoc/lday` | 5 年日线 | 实测 20 分钟导入 1275 天 / 1017 万条 |
+| 通达信本地 `vipdoc/fzline` | 5 分钟线 | 2879 万条 |
+| 通达信官网数据包 | 补齐末端交易日 | 普通 HTTPS，比协议可靠 |
+| 东方财富快讯 | 新闻 | 后台刷新，不阻塞请求 |
+
+### 已知的数据限制
+
+- **实时行情拿不到**：通达信 7709 协议实测 5 种参数 × 4 台服务器全部返回 0
+- **只有不复权数据**：除权除息未处理
+- **单写者**：采集和查询必须在同一进程（DuckDB 限制）
 
 **数据来源**：
 - 日线：通达信本地 `vipdoc/lday`（实测 20 分钟导入 1275 天）
@@ -284,6 +313,7 @@ cd feed && python tests/run_all.py
 | BS 全部变红 | 买点卖点同色 | 信号改名 `B1→B`，配色表没跟着改 |
 | 负现金污染账本 | 仓位显示 5463% | 缺少账本完整性检查 |
 | 运算符优先级 | 每笔买入都放行 | `Number(cash) \|\| 0 > n` 被解析成 `Number(cash) \|\| (0 > n)` |
+| **并发 connection busy** | K 线时好时坏 | 多线程共用一个 DuckDB 连接，连接执行中拒绝并发 |
 
 **这些错误有一个共同点：语法都正确。** 所以光靠 `node --check` 不够，必须真跑。
 
