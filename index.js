@@ -12,10 +12,11 @@
  * convene members, and it says so instead of pretending.
  */
 import { ensureFeed } from './lib/feed-boot.js';
+import { summarize, planRepairs, stewardPrompt } from './lib/steward.js';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DeskStore } from './lib/store.js';
-import { createEventHub, dispatch, handle, marketStatus, modelRoutes, teamCatalog } from './lib/http.js';
+import { createEventHub, dispatch, handle, marketStatus, modelRoutes, teamCatalog, moduleState } from './lib/http.js';
 import { createDeskTool } from './lib/tools.js';
 
 export const name = 'quant-team';
@@ -213,15 +214,79 @@ export function apply(ctx, config = {}) {
   // 自动拉起数据采集服务：装完插件就能用，不需要手动起 Python 进程。
   // 起不来也不影响插件其它功能，界面会显示"数据离线"。
   const feedBoot = { up: false, started: false, reason: 'pending' };
+  /** 把巡检结果同步到 http 层，界面通过 /steward 读。 */
+  const setStewardState = (value) => { moduleState.steward = value; };
+
+  /** 管家巡检结果，供界面显示（写进 http.js 的 moduleState）。 */
+  const stewardState = { results: null, actions: [], needsUser: [], blocked: false, prompt: null };
+  setStewardState(stewardState);
   ctx.effect(
     () => {
       ensureFeed({ log: (m) => console.log(m) })
-        .then((result) => {
+        .then(async (result) => {
           Object.assign(feedBoot, result);
           if (result.up) {
             console.log(`[quant-team] feed ${result.started ? '已自动启动' : '已在运行'}`);
           } else {
             console.warn(`[quant-team] feed 不可用：${result.reason}`);
+          }
+
+          // ---- 系统管家：把整套环境巡检一遍 ----
+          // 用户不该为了"系统跑起来"去群聊发消息。
+          // 插件启动时自己查：Python/依赖/数据库/新鲜度/服务/客户端。
+          try {
+            const { bootstrap } = await import('./lib/python-env.js');
+            const feedRoot = result.root;
+            const env = feedRoot ? bootstrap({ root: feedRoot, log: () => {} }) : null;
+
+            let db = null;
+            if (result.up) {
+              try {
+                const response = await fetch('http://127.0.0.1:8090/health', {
+                  signal: AbortSignal.timeout(3000),
+                });
+                const body = await response.json();
+                db = body.db ?? null;
+              } catch {
+                db = null;
+              }
+            }
+
+            const health = summarize({
+              pythonOk: env?.ok === true,
+              depsOk: env?.ok === true,
+              db,
+              service: result.up,
+              clientEnabled: config.client?.enabled === true,
+              tdxPath: process.env.TDX_PATH ?? 'C:\\new_tdx64',
+            });
+
+            const plan = planRepairs(health.results);
+            stewardState.results = health.results;
+            stewardState.actions = plan.actions;
+            stewardState.needsUser = plan.needsUser;
+            stewardState.blocked = plan.blocked;
+            stewardState.checkedAt = new Date().toISOString();
+            setStewardState({ ...stewardState });
+
+            if (plan.actions.length === 0) {
+              console.log('[quant-team] 管家巡检：系统正常');
+            } else {
+              console.log(`[quant-team] 管家巡检：${plan.actions.length} 项待处理`);
+              for (const action of plan.actions) {
+                console.log(`  · ${action.label}：${action.detail || action.action}`);
+              }
+              for (const need of plan.needsUser) {
+                console.log(`  → 需要你操作：${need.label}（${need.ask}）`);
+              }
+              stewardState.prompt = stewardPrompt({
+                root: feedRoot ?? '(未找到)',
+                python: env?.python ?? null,
+                results: health.results,
+              });
+            }
+          } catch (error) {
+            console.warn(`[quant-team] 管家巡检异常：${error?.message ?? error}`);
           }
         })
         .catch((error) => {
