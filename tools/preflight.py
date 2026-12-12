@@ -37,7 +37,7 @@ def run(cmd, cwd=ROOT, timeout=120):
 
 # ---------------------------------------------------------------- 1. 语法
 print("=== 1. 语法检查 ===")
-for f in ("client.js", "index.js", "lib/feed-boot.js", "lib/http.js", "lib/advice.js"):
+for f in ("client.js", "index.js", "lib/feed-boot.js", "lib/python-env.js", "lib/http.js", "lib/advice.js"):
     path = ROOT / f
     if not path.exists():
         record(f, False, "文件不存在")
@@ -80,6 +80,8 @@ record("exports 指向的文件都存在", ok_files)
 
 # 3c. client 入口必须存在
 record("cordis.patch.yml 存在", (ROOT / "cordis.patch.yml").exists())
+record("feed/ 数据服务存在", (ROOT / "feed" / "src" / "http" / "server.py").exists())
+record("feed/requirements.txt 存在", (ROOT / "feed" / "requirements.txt").exists())
 
 # ---------------------------------------------------------------- 4. 渲染
 print("\n=== 4. 渲染检查 ===")
@@ -95,7 +97,8 @@ record("8 个页面都有内容", r.returncode == 0,
 # ---------------------------------------------------------------- 6. 单元测试
 print("\n=== 6. 核心测试 ===")
 for t in ("test-adopt.mjs", "test-watch.mjs", "test-watch-e2e.mjs",
-          "smoke-desk.mjs", "test-desk.mjs", "test-render.mjs"):
+          "smoke-desk.mjs", "test-desk.mjs", "test-render.mjs",
+          "test-python-env.mjs", "test-member.mjs"):
     path = ROOT / "tests" / t
     if not path.exists():
         continue

@@ -200,18 +200,51 @@ S+  减仓     盈利 ≥12%，或异动 ≥16%
 ## 安装
 
 ```bash
-# 1. 克隆
 git clone git@github.com:zhuzhiqianggg/dsh_stock_quant.git
-cd dsh_stock_quant
-
-# 2. 链接到 DSH profile
-#    在 DSH 里添加本地插件，或在 profile 的 package.json 里：
-#    "@local/dsh-quant-team": "link:./dsh_stock_quant"
-
-# 3. 重启 DSH
 ```
 
-**依赖**：只需要 DSH 本身。`client.js` 完全自包含（chart 和 markdown 已内联），唯一的外部 `require` 是宿主提供的 `react`。
+在 DSH 里添加本地插件，或 profile 的 `package.json`：
+
+```json
+"@local/dsh-quant-team": "link:./dsh_stock_quant"
+```
+
+重启 DSH。**就这三步，不需要手动配任何环境。**
+
+### 插件会自己做什么
+
+首次打开界面时，插件自动完成：
+
+```
+1. 找 Python
+   ├─ 环境变量 QUANT_PYTHON
+   ├─ PATH 里的 python / python3 / py
+   ├─ Windows 常见安装位置（Python310-313）
+   └─ 都找不到 → 提示「安装 Python 3.11+」
+
+2. 检查依赖：duckdb / pyarrow / requests
+   ├─ 都有 → 跳过
+   └─ 缺 → 自动 pip install --user（不动系统环境）
+
+3. 检查数据库
+   ├─ 有 feed/data/quant.duckdb → 直接起服务
+   └─ 没有 → 提示运行导入命令
+
+4. 起数据服务（127.0.0.1:8090）
+```
+
+**每一步失败都会给出精确的手动命令**，而不是一句"服务未就绪"。
+
+### 依赖清单
+
+| 组件 | 依赖 |
+|---|---|
+| 插件（Node） | 只有宿主提供的 `react`，其余全部内联 |
+| 数据服务（Python） | `duckdb`、`pyarrow`、`requests`（**自动安装**） |
+
+**为什么插件端零依赖**：`client.js` 把图表和 Markdown 渲染器都内联了。
+早期用 `require('./ui/chart.js')`，在 DSH 的 ModuleLoader 里解析失败，
+整个插件从界面上消失——这类坑不该让用户踩第二次。
 
 ---
 
