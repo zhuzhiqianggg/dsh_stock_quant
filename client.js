@@ -2301,6 +2301,8 @@ const MARKDOWN_CSS = `
       const [models, setModels] = React.useState(null);
       const [mode, setMode] = React.useState('simulated');
       const [approval, setApproval] = React.useState('auto');
+      // 侧栏菜单默认展开，可以收起。收起后顶栏有个按钮能再打开。
+      const [menuOpen, setMenuOpen] = React.useState(true);
       const d = st.data;
 
       React.useEffect(() => {
@@ -2371,6 +2373,12 @@ const MARKDOWN_CSS = `
           title: '回到主页',
           onClick: goHome,
         }, '⌂ 主页'),
+        h('button', {
+          type: 'button',
+          className: 'qd-home',
+          title: menuOpen ? '收起菜单' : '展开菜单',
+          onClick: () => setMenuOpen((v) => !v),
+        }, menuOpen ? '◀ 收起' : '▶ 菜单'),
         h('div', { className: 'qd-ttl' }, t('panel'), h('small', null, new Date().toLocaleString('zh-CN'))),
         h('div', { className: 'qd-grow' }),
         h('div', { className: 'qd-kv' }, h('span', null, t('equity')), h('b', null, money(acc.totalAssets))),
@@ -2387,7 +2395,7 @@ const MARKDOWN_CSS = `
           }, t(a)))),
         h('button', { className: 'qd-btn', type: 'button', onClick: reload, disabled: st.phase === 'loading' }, t('refresh')));
 
-      const sideMenu = h('div', { className: 'qd-menu' },
+      const sideMenu = menuOpen ? h('div', { className: 'qd-menu' },
         h('div', { className: 'qd-mh' }, '视图'),
         navItems.map((item) => h('button', {
           key: item.id, className: 'qd-mi', type: 'button',
@@ -2399,7 +2407,8 @@ const MARKDOWN_CSS = `
           item.badge > 0 ? h('span', { className: 'bdg' }, String(item.badge)) : null)),
         h('div', { className: 'qd-mh', style: { marginTop: 10 } }, '快捷'),
         h('button', { className: 'qd-mi', type: 'button' }, h('span', { className: 'ic' }, '▶'), t('quickRun')),
-        h('button', { className: 'qd-mi', type: 'button' }, h('span', { className: 'ic' }, '↻'), t('quickSync')));
+        h('button', { className: 'qd-mi', type: 'button' }, h('span', { className: 'ic' }, '↻'), t('quickSync')))
+        : null;
 
       const flowView = () => h(React.Fragment, null,
         h(Cards, { t, data: d, onNode: setNode, onPick: setPicked }),

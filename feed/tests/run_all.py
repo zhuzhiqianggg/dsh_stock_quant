@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SUITES = [
     ("test_g4day.py", "下载 / 解析 / 数据卫生"),
     ("test_http.py", "HTTP 端点与错误处理"),
+    ("test_concurrency.py", "并发压力测试"),
     ("test_indicators.py", "指标与 BS 信号"),
     ("test_retention.py", "保留策略与清理"),
     ("test_backtest.py", "回测引擎与费用"),

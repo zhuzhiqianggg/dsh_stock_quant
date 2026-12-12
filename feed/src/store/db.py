@@ -72,11 +72,24 @@ class Store:
     def __init__(self, path: str | Path = DEFAULT_DB, *, readonly: bool = False):
         self.path = Path(path)
         self.readonly = readonly
+        # DuckDB 的连接不允许多线程同时执行语句。
+        # 这个锁把"用连接"串行化——不是性能选择，是正确性要求。
+        # 实测不加锁时：多线程下部分请求报 ResourceInUseException。
+        import threading
+        self._lock = threading.RLock()
         if not readonly:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = self._open_with_retry()
         if not readonly:
             self.conn.execute(SCHEMA)
+
+    def locked(self):
+        """持锁执行的一组操作。用法：
+
+            with store.locked():
+                rows = store.conn.execute(...).fetchall()
+        """
+        return self._lock
 
     def _open_with_retry(self):
         import time
@@ -208,64 +221,68 @@ class Store:
         return str(row[0]) if row and row[0] else None
 
     def dates(self, limit: int = 400) -> list[str]:
-        rows = self.conn.execute(
-            "SELECT DISTINCT date FROM daily_bars ORDER BY date DESC LIMIT ?", [limit]
-        ).fetchall()
-        return [str(r[0]) for r in rows]
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT DISTINCT date FROM daily_bars ORDER BY date DESC LIMIT ?", [limit]
+            ).fetchall()
+            return [str(r[0]) for r in rows]
 
     def bars(self, code: str, limit: int = 250) -> list[dict]:
-        """取一只标的的日线（升序）。
+        with self._lock:
+            """取一只标的的日线（升序）。
 
-        `code` 可以是裸代码 `600519`，也可以是带市场前缀的 `sh600519`。
-        裸代码可能匹配到两只（如 000001 平安银行 vs 上证指数），此时优先返回
-        非指数的那个——查个股的人远比查指数的人多。
-        """
-        if code[:2] in ("sh", "sz", "bj") and code[2:].isdigit():
-            symbol = code
-        else:
-            row = self.conn.execute(
-                "SELECT symbol FROM daily_bars WHERE code = ? ORDER BY is_index ASC LIMIT 1", [code]
-            ).fetchone()
-            if row is None:
-                return []
-            symbol = row[0]
-        rows = self.conn.execute(
+            `code` 可以是裸代码 `600519`，也可以是带市场前缀的 `sh600519`。
+            裸代码可能匹配到两只（如 000001 平安银行 vs 上证指数），此时优先返回
+            非指数的那个——查个股的人远比查指数的人多。
             """
-            SELECT code, date, name, open, high, low, close, volume, amount, prev_close, symbol
-            FROM daily_bars WHERE symbol = ? ORDER BY date DESC LIMIT ?
-            """,
-            [symbol, limit],
-        ).fetchall()
-        cols = ["code", "date", "name", "open", "high", "low", "close", "volume", "amount", "prev_close", "symbol"]
-        out = []
-        for row in reversed(rows):
-            item = {}
-            for col, value in zip(cols, row):
-                item[col] = str(value) if col == "date" else value
-            out.append(item)
-        return out
+            if code[:2] in ("sh", "sz", "bj") and code[2:].isdigit():
+                symbol = code
+            else:
+                row = self.conn.execute(
+                    "SELECT symbol FROM daily_bars WHERE code = ? ORDER BY is_index ASC LIMIT 1", [code]
+                ).fetchone()
+                if row is None:
+                    return []
+                symbol = row[0]
+            rows = self.conn.execute(
+                """
+                SELECT code, date, name, open, high, low, close, volume, amount, prev_close, symbol
+                FROM daily_bars WHERE symbol = ? ORDER BY date DESC LIMIT ?
+                """,
+                [symbol, limit],
+            ).fetchall()
+            cols = ["code", "date", "name", "open", "high", "low", "close", "volume", "amount", "prev_close", "symbol"]
+            out = []
+            for row in reversed(rows):
+                item = {}
+                for col, value in zip(cols, row):
+                    item[col] = str(value) if col == "date" else value
+                out.append(item)
+            return out
 
     def universe(self, date: str | None = None, include_index: bool = False) -> list[dict]:
-        day = date or self.latest_date()
-        if day is None:
-            return []
-        sql = "SELECT code, name, market, close, volume, amount, symbol FROM daily_bars WHERE date = ?"
-        if not include_index:
-            sql += " AND is_index = FALSE"
-        rows = self.conn.execute(sql, [day]).fetchall()
-        cols = ["code", "name", "market", "close", "volume", "amount", "symbol"]
-        return [dict(zip(cols, row)) for row in rows]
+        with self._lock:
+            day = date or self.latest_date()
+            if day is None:
+                return []
+            sql = "SELECT code, name, market, close, volume, amount, symbol FROM daily_bars WHERE date = ?"
+            if not include_index:
+                sql += " AND is_index = FALSE"
+            rows = self.conn.execute(sql, [day]).fetchall()
+            cols = ["code", "name", "market", "close", "volume", "amount", "symbol"]
+            return [dict(zip(cols, row)) for row in rows]
 
     def stats(self) -> dict:
-        total = self.conn.execute("SELECT count(*) FROM daily_bars").fetchone()[0]
-        days = self.conn.execute("SELECT count(DISTINCT date) FROM daily_bars").fetchone()[0]
-        last = self.conn.execute("SELECT max(ingested_at) FROM daily_bars").fetchone()[0]
-        return {
-            "rows": int(total),
-            "days": int(days),
-            "latest_date": self.latest_date(),
-            "last_ingest": str(last) if last else None,
-        }
+        with self._lock:
+            total = self.conn.execute("SELECT count(*) FROM daily_bars").fetchone()[0]
+            days = self.conn.execute("SELECT count(DISTINCT date) FROM daily_bars").fetchone()[0]
+            last = self.conn.execute("SELECT max(ingested_at) FROM daily_bars").fetchone()[0]
+            return {
+                "rows": int(total),
+                "days": int(days),
+                "latest_date": self.latest_date(),
+                "last_ingest": str(last) if last else None,
+            }
 
     def close(self) -> None:
         self.conn.close()
