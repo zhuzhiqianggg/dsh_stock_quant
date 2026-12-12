@@ -83,7 +83,7 @@ record("cordis.patch.yml 存在", (ROOT / "cordis.patch.yml").exists())
 
 # ---------------------------------------------------------------- 4. 渲染
 print("\n=== 4. 渲染检查 ===")
-r = run(["node", "test-render.mjs"])
+r = run(["node", "tests/test-render.mjs"])
 record("组件树能渲染", r.returncode == 0, (r.stdout or "").strip().split("\n")[-1])
 
 # ---------------------------------------------------------------- 5. 页面
@@ -95,10 +95,11 @@ record("8 个页面都有内容", r.returncode == 0,
 # ---------------------------------------------------------------- 6. 单元测试
 print("\n=== 6. 核心测试 ===")
 for t in ("test-adopt.mjs", "test-watch.mjs", "test-watch-e2e.mjs",
-          "smoke-desk.mjs", "test-desk.mjs"):
-    if not (ROOT / t).exists():
+          "smoke-desk.mjs", "test-desk.mjs", "test-render.mjs"):
+    path = ROOT / "tests" / t
+    if not path.exists():
         continue
-    r = run(["node", t], timeout=120)
+    r = run(["node", f"tests/{t}"], timeout=120)
     last = (r.stdout or "").strip().split("\n")[-1] if r.stdout else ""
     record(t, r.returncode == 0, last[:60])
 

@@ -5,7 +5,7 @@
  * 重点验证：**拿不到数据时必须报错，绝不能编一个价格出来。**
  */
 import assert from 'node:assert/strict';
-import { FeedError, feedHealth, fetchBars, fetchQuotes, fetchSignals, priceMap } from './lib/feed.js';
+import { FeedError, feedHealth, fetchBars, fetchQuotes, fetchSignals, priceMap } from '../lib/feed.js';
 
 let pass = 0;
 let fail = 0;

@@ -9,12 +9,12 @@
  * Run: node test-host-contract.mjs
  */
 import { pickParent } from './index.js';
-import { textFromSettled } from './lib/text.js';
-import { describeResult } from './lib/result-probe.js';
-import { inspectActivation } from './lib/activation-probe.js';
-import { grabText } from './lib/runtime.js';
-import { createPoint, listPoints, summarize, DEFAULT_POINTS } from './lib/schedule.js';
-import { memberStatus } from './lib/status.js';
+import { textFromSettled } from '../lib/text.js';
+import { describeResult } from '../lib/result-probe.js';
+import { inspectActivation } from '../lib/activation-probe.js';
+import { grabText } from '../lib/runtime.js';
+import { createPoint, listPoints, summarize, DEFAULT_POINTS } from '../lib/schedule.js';
+import { memberStatus } from '../lib/status.js';
 
 let failures = 0;
 function check(label, actual, expected) {

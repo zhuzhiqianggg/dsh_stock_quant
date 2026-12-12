@@ -9,8 +9,8 @@
  *
  * Run: node seed-book.mjs
  */
-import { readCache } from './lib/cache.js';
-import { blankBook, applySync } from './lib/book.js';
+import { readCache } from '../lib/cache.js';
+import { blankBook, applySync } from '../lib/book.js';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

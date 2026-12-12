@@ -7,7 +7,7 @@
  * body's `by` field (an agent could send `by: 'human'`), but to trust a header
  * the browser UI attaches and that is checked before the body is read.
  */
-import { resolveActor } from './lib/actor.js';
+import { resolveActor } from '../lib/actor.js';
 
 let failures = 0;
 function check(label, actual, expected) {

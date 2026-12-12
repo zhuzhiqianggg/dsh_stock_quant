@@ -672,7 +672,12 @@ const MARKDOWN_CSS = `
 .qd-top{display:flex;align-items:center;gap:13px;padding:10px 18px;border-bottom:1px solid var(--line);
         background:linear-gradient(180deg,#101720,#080c11);flex:none}
 .qd-logo{width:27px;height:27px;border-radius:8px;background:linear-gradient(140deg,#1f6feb,#0b3b8c);
-         display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;flex:none}
+         display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;
+         flex:none;border:0;cursor:pointer;padding:0;font-family:inherit;transition:filter .12s}
+.qd-logo:hover{filter:brightness(1.15)}
+.qd-home{border:1px solid var(--line2);background:#121a23;color:var(--tx2);border-radius:6px;
+         padding:4px 10px;font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap;flex:none}
+.qd-home:hover{background:#18212c;color:var(--tx)}
 .qd-ttl{font-size:14px;font-weight:650;white-space:nowrap}
 .qd-ttl small{display:block;font-size:10.5px;color:var(--tx3);font-weight:400}
 .qd-grow{flex:1}
@@ -816,6 +821,17 @@ const MARKDOWN_CSS = `
 .qd-card{width:100%;min-height:128px}
 
 /* ---------- 群聊（QQ/微信风格）---------- */
+/* 团队页工具栏 */
+.qd-teamtool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+             padding:10px 12px;margin:0 12px 10px;background:#0d1319;
+             border:1px solid var(--line);border-radius:10px}
+.qd-addform{margin:0 12px 10px;padding:12px;background:#0d1319;
+            border:1px solid var(--line2);border-radius:10px}
+.qd-addform .qd-field{margin-bottom:7px}
+.qd-input{flex:1;min-width:0;background:#0c1117;border:1px solid var(--line2);border-radius:6px;
+          padding:5px 9px;font:inherit;font-size:11.5px;color:var(--tx);outline:none}
+.qd-input:focus{border-color:rgba(76,141,255,.6)}
+
 .qd-chatWrap{display:flex;flex-direction:column;flex:1;min-height:0;
              background:#0a0f15;border:1px solid var(--line);border-radius:12px;overflow:hidden;
              margin:12px}
@@ -2092,8 +2108,122 @@ const MARKDOWN_CSS = `
         key: x + i, className: 'qd-chip', 'data-on': on === true ? 1 : undefined,
       }, x)));
 
+      const [adding, setAdding] = React.useState(false);
+      const [draft, setDraft] = React.useState({ name: '', role: '', description: '' });
+      const [busy, setBusy] = React.useState(false);
+      const fileRef = React.useRef(null);
+
+      const addMember = async () => {
+        if (draft.name.trim() === '') return;
+        setBusy(true);
+        try {
+          const teamId = data.teams?.[0]?.id ?? 'quant';
+          await jpost('/quant/api/command', {
+            type: 'member/added',
+            payload: {
+              teamId,
+              member: {
+                id: `m-${Date.now()}`,
+                name: draft.name.trim(),
+                role: draft.role.trim() || '未指定',
+                description: draft.description.trim(),
+                skills: [],
+              },
+            },
+          });
+          setAdding(false);
+          setDraft({ name: '', role: '', description: '' });
+          window.location.reload();
+        } catch (error) {
+          setBusy(false);
+          window.alert(`添加失败：${error?.message ?? error}`);
+        }
+      };
+
+      // 导入成员配置：选文件后读 JSON，批量提交
+      const importMembers = async (event) => {
+        const file = event.target?.files?.[0];
+        if (file === undefined) return;
+        setBusy(true);
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const list = Array.isArray(parsed) ? parsed : (parsed.members ?? [parsed]);
+          const teamId = data.teams?.[0]?.id ?? 'quant';
+          for (const item of list) {
+            if (!item?.name) continue;
+            await jpost('/quant/api/command', {
+              type: 'member/added',
+              payload: {
+                teamId,
+                member: {
+                  id: item.id ?? `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  name: String(item.name),
+                  role: String(item.role ?? '未指定'),
+                  description: String(item.description ?? ''),
+                  skills: Array.isArray(item.skills) ? item.skills : [],
+                },
+              },
+            });
+          }
+          window.location.reload();
+        } catch (error) {
+          setBusy(false);
+          window.alert(`导入失败：${error?.message ?? error}`);
+        }
+      };
+
+      // 导出当前成员配置
+      const exportMembers = () => {
+        const payload = { team: data.teams?.[0]?.name ?? '', members };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quant-team-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const toolbar = h('div', { className: 'qd-teamtool' },
+        h('button', { type: 'button', className: 'qd-btn', disabled: busy, onClick: () => setAdding(true) }, '+ 添加成员'),
+        h('button', { type: 'button', className: 'qd-btn', disabled: busy, onClick: () => fileRef.current?.click() }, '导入成员配置'),
+        h('button', { type: 'button', className: 'qd-btn', disabled: busy, onClick: exportMembers }, '导出'),
+        h('input', {
+          ref: fileRef, type: 'file', accept: '.json,application/json',
+          style: { display: 'none' }, onChange: importMembers,
+        }),
+        busy ? h('span', { className: 'qd-dim', style: { fontSize: 11 } }, '处理中…') : null);
+
+      const addForm = adding
+        ? h('div', { className: 'qd-addform' },
+            h('div', { className: 'qd-field' },
+              h('label', null, '姓名'),
+              h('input', {
+                className: 'qd-input', value: draft.name, placeholder: '如：事件驱动官',
+                onChange: (e) => setDraft({ ...draft, name: e.target.value }),
+              })),
+            h('div', { className: 'qd-field' },
+              h('label', null, '职责'),
+              h('input', {
+                className: 'qd-input', value: draft.role, placeholder: '如：突发事件研判',
+                onChange: (e) => setDraft({ ...draft, role: e.target.value }),
+              })),
+            h('div', { className: 'qd-field' },
+              h('label', null, '说明'),
+              h('input', {
+                className: 'qd-input', value: draft.description, placeholder: '一句话职责',
+                onChange: (e) => setDraft({ ...draft, description: e.target.value }),
+              })),
+            h('div', { style: { display: 'flex', gap: 8, marginTop: 8 } },
+              h('button', { type: 'button', className: 'qd-btn', disabled: busy, onClick: addMember }, '确认添加'),
+              h('button', { type: 'button', className: 'qd-btn', onClick: () => setAdding(false) }, '取消')))
+        : null;
+
       return h(React.Fragment, null,
         h('div', { key: 'rl', className: 'qd-rl' }, t('navTeam')),
+        toolbar,
+        addForm,
         h('div', { key: 'grid', className: 'qd-cfggrid', style: { gridTemplateColumns: '200px 1fr 1fr' } },
           h('section', { className: 'qd-sect' },
             h('h4', null, `${members.length} 人`),
@@ -2225,8 +2355,22 @@ const MARKDOWN_CSS = `
         { id: 'rules', icon: '⚙', label: t('navRules') },
       ];
 
+      const goHome = () => { setNav('flow'); setNode(null); setPicked(null); };
+
       const topBar = h('div', { className: 'qd-top' },
-        h('div', { className: 'qd-logo' }, 'Q'),
+        // 点 logo 回主页：用户在任何子页面都能一键回来
+        h('button', {
+          type: 'button',
+          className: 'qd-logo',
+          title: '回到主页（主流程图）',
+          onClick: goHome,
+        }, 'Q'),
+        h('button', {
+          type: 'button',
+          className: 'qd-home',
+          title: '回到主页',
+          onClick: goHome,
+        }, '⌂ 主页'),
         h('div', { className: 'qd-ttl' }, t('panel'), h('small', null, new Date().toLocaleString('zh-CN'))),
         h('div', { className: 'qd-grow' }),
         h('div', { className: 'qd-kv' }, h('span', null, t('equity')), h('b', null, money(acc.totalAssets))),

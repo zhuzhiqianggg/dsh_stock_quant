@@ -9,7 +9,7 @@
  */
 import { mkdirSync, writeFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_TEAM } from './lib/roster.js';
+import { DEFAULT_TEAM } from '../lib/roster.js';
 
 const ROOT = join(import.meta.dirname, 'data', 'talents');
 

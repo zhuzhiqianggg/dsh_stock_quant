@@ -7,8 +7,8 @@
  * 3. 风控拦住时给出原因，而不是静默丢弃
  */
 import assert from 'node:assert/strict';
-import { adviceForCandidate, adviceForHolding, advise } from './lib/advice.js';
-import { WATCH_GROUPS, buildWatchlist, watchCodes, watchSummary } from './lib/watch.js';
+import { adviceForCandidate, adviceForHolding, advise } from '../lib/advice.js';
+import { WATCH_GROUPS, buildWatchlist, watchCodes, watchSummary } from '../lib/watch.js';
 
 let pass = 0;
 let fail = 0;

@@ -11,8 +11,8 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DeskStore } from './lib/store.js';
-import { dispatch } from './lib/http.js';
+import { DeskStore } from '../lib/store.js';
+import { dispatch } from '../lib/http.js';
 
 let failures = 0;
 function check(label, actual, expected) {

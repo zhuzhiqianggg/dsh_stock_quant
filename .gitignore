@@ -19,3 +19,12 @@ dist/
 .DS_Store
 Thumbs.db
 _lazy.txt
+nohup.out
+
+# Windows 保留设备名
+CON
+PRN
+AUX
+NUL
+COM1
+COM2

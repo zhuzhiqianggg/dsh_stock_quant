@@ -4,7 +4,7 @@
  * 核心断言：采纳不等于成交——风控不过就不该进审批链。
  */
 import assert from 'node:assert/strict';
-import { adoptRequest, agentReview } from './lib/adopt.js';
+import { adoptRequest, agentReview } from '../lib/adopt.js';
 
 let pass = 0, fail = 0;
 const check = (label, fn) => {

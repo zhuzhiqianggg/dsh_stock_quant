@@ -8,7 +8,7 @@
  *
  * Run: node test-parked.mjs
  */
-import { PARKED, PARKED_REASON, clientEnabled, whenEnabled } from './lib/parked.js';
+import { PARKED, PARKED_REASON, clientEnabled, whenEnabled } from '../lib/parked.js';
 
 let failures = 0;
 function check(label, actual, expected) {

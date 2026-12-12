@@ -12,11 +12,11 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { blankBook, applyFill, applySync, closeDay, fees, payloadIncomplete } from './lib/book.js';
-import { evaluateDay, sizeEntry, checkExit, checkBreakers, priceLimit, sessionPhase, RULES } from './lib/rules.js';
-import { readCache, recordRead, cacheAge } from './lib/cache.js';
-import { migrateState } from './lib/migrate.js';
-import { DEFAULT_TEAM, STAGES, GATES } from './lib/roster.js';
+import { blankBook, applyFill, applySync, closeDay, fees, payloadIncomplete } from '../lib/book.js';
+import { evaluateDay, sizeEntry, checkExit, checkBreakers, priceLimit, sessionPhase, RULES } from '../lib/rules.js';
+import { readCache, recordRead, cacheAge } from '../lib/cache.js';
+import { migrateState } from '../lib/migrate.js';
+import { DEFAULT_TEAM, STAGES, GATES } from '../lib/roster.js';
 
 let failures = 0;
 function check(label, actual, expected) {

@@ -6,7 +6,7 @@
  *   规则内小亏 -> 不要改规则（改了就是过拟合）
  */
 import assert from 'node:assert/strict';
-import { reviewTrade, summarizeLessons } from './lib/introspect.js';
+import { reviewTrade, summarizeLessons } from '../lib/introspect.js';
 
 let pass = 0, fail = 0;
 const check = (label, fn) => {

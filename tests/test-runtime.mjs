@@ -5,7 +5,7 @@
  *
  * Run: node test-runtime.mjs
  */
-import { convene, resolveProvider, activationText, extractAssistantText, followUp } from './lib/runtime.js';
+import { convene, resolveProvider, activationText, extractAssistantText, followUp } from '../lib/runtime.js';
 
 let failures = 0;
 function check(label, actual, expected) {
