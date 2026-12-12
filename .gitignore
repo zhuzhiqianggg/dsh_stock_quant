@@ -28,3 +28,10 @@ AUX
 NUL
 COM1
 COM2
+
+# feed 的数据
+feed/data/*.duckdb
+feed/data/*.log
+feed/data/packets/
+feed/__pycache__/
+feed/**/__pycache__/

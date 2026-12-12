@@ -1,0 +1,26 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 数据（3GB+，不进仓库）
+data/*.duckdb
+data/*.duckdb.wal
+data/*.duckdb.broken
+data/packets/
+data/*.log
+data/*.json
+
+*.log
+nohup.out
+_*.log
+_*.txt
+
+# 预览产物
+preview/*.png
+preview/*.html
+preview/*.js
+
+.DS_Store
+Thumbs.db

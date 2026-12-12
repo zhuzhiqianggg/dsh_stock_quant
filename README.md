@@ -21,6 +21,28 @@
 
 ---
 
+## 这是两个进程，一个仓库
+
+```
+┌─ 观澜台（DSH 插件，Node）──────────┐
+│  界面 · 决策 · 审批 · 记账          │
+│  只调 HTTP，不碰网络协议            │
+└──────────────┬─────────────────────┘
+               │ HTTP 127.0.0.1:8090
+┌──────────────▼─────────────────────┐
+│  quant-feed（数据服务，Python）     │
+│  采集 · 落库 · 指标 · 信号 · 新闻    │
+│  独占 DuckDB（同一时刻只能一个进程） │
+└────────────────────────────────────┘
+```
+
+**为什么要拆开**：DuckDB 同一时刻只允许一个进程打开。采集和查询必须在同一个进程里，
+而插件是 Node 进程，拿不到那个连接。所以数据服务必须是独立的 Python 进程。
+
+**好处**：采集挂了台还能用（显示"数据离线"），改采集不用重启 DSH。
+
+---
+
 ## 目录结构
 
 ```
@@ -60,7 +82,20 @@ dsh_stock_quant/
 │  └─ validate.mjs       数据与配置校验
 ├─ preview/              离线渲染工具（不参与打包）
 ├─ data/                 14 位成员的 talent 配置
-└─ locale/               中英文案
+├─ locale/               中英文案
+│
+└─ feed/                 ⭐ 数据服务（Python，独立进程）
+   ├─ src/
+   │  ├─ import_local.py 从通达信本地目录导入
+   │  ├─ collect.py      官方数据包采集
+   │  ├─ http/server.py  HTTP 接口
+   │  ├─ store/db.py     DuckDB 读写
+   │  ├─ indicators/     指标 + BS 信号
+   │  ├─ pnl.py          收益统计
+   │  ├─ news.py         新闻抓取与分级
+   │  └─ backtest.py     回测
+   ├─ tests/             11 个测试套件
+   └─ requirements.txt
 ```
 
 ---
@@ -182,14 +217,17 @@ cd dsh_stock_quant
 
 ## 数据服务（可选但推荐）
 
-观澜台从独立的 `quant-feed` 服务取数据。没有它也能用，只是 K 线显示"数据不可用"。
+观澜台从 `feed/` 里的数据服务取数据。没有它也能用，只是 K 线显示"数据不可用"。
 
 ```bash
-cd quant-feed
-pip install -r requirements.txt    # duckdb, pyarrow, requests, pytdx
+cd feed
+pip install -r requirements.txt    # duckdb, pyarrow, requests
 python -m src.import_local         # 从通达信本地目录导入 5 年日线
-python -m src.http.server          # 起服务（127.0.0.1:8090）
+python -m src.http.server          # 起服务（127.0.0.1:8090，Ctrl+C 停止）
 ```
+
+**插件会自动拉起它**——你不需要手动 `cd feed && python -m src.http.server`。
+如果自动拉起失败，界面会明确告诉你怎么手动起。
 
 **数据来源**：
 - 日线：通达信本地 `vipdoc/lday`（实测 20 分钟导入 1275 天）
@@ -220,11 +258,16 @@ python tools/preflight.py
 ### 单独跑测试
 
 ```bash
+# 插件测试（Node）
 node tests/test-render.mjs       # 组件树渲染
 node tests/test-watch.mjs        # 盯盘与决策（22 项）
 node tests/test-adopt.mjs        # 采纳与风控（15 项）
+node tests/test-member.mjs       # 添加/移除成员（10 项）
 node tests/test-desk.mjs         # 账本与规则（74 项）
 node tests/smoke-desk.mjs        # HTTP 接口（23 项）
+
+# 数据服务测试（Python）
+cd feed && python tests/run_all.py
 ```
 
 ---
