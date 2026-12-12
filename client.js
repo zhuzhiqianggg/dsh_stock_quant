@@ -820,6 +820,44 @@ const MARKDOWN_CSS = `
 /* 卡片本身不再撑满整行 */
 .qd-card{width:100%;min-height:128px}
 
+/* ---------- 运行开关 ---------- */
+.qd-modalMask{position:fixed;inset:0;background:rgba(2,5,9,.72);backdrop-filter:blur(3px);
+              display:flex;align-items:center;justify-content:center;z-index:200;
+              animation:qd-fade-in .14s ease-out}
+@keyframes qd-fade-in{from{opacity:0}to{opacity:1}}
+.qd-modal{width:min(520px,90vw);max-height:82vh;background:#0b1118;border:1px solid var(--line2);
+          border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;
+          overflow:hidden}
+.qd-modalHd{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.qd-modalHd b{font-size:14px;font-weight:650}
+.qd-modalX{margin-left:auto;background:none;border:0;color:var(--tx3);font-size:15px;cursor:pointer;
+           padding:2px 6px;border-radius:5px;line-height:1}
+.qd-modalX:hover{background:#18212c;color:var(--tx)}
+.qd-modalBody{padding:14px 16px 18px;overflow:auto}
+
+.qd-switchRow{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #151b23}
+.qd-switchRow:last-of-type{border-bottom:0}
+.qd-switchText{flex:1;min-width:0}
+.qd-switchLabel{font-size:12.5px;font-weight:600;color:var(--tx);margin-bottom:3px}
+.qd-switchHint{font-size:10.5px;color:var(--tx3);line-height:1.5}
+.qd-switch{flex:none;width:42px;height:23px;border-radius:99px;border:1px solid var(--line2);
+           background:#151d27;cursor:pointer;position:relative;transition:background .16s,border-color .16s;
+           padding:0}
+.qd-switch .knob{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:99px;
+                 background:#5d6a7b;transition:transform .16s,background .16s}
+.qd-switch.on{background:rgba(76,141,255,.25);border-color:rgba(76,141,255,.65)}
+.qd-switch.on .knob{transform:translateX(19px);background:#4c8dff}
+.qd-switch.on.danger{background:rgba(255,90,90,.22);border-color:rgba(255,90,90,.6)}
+.qd-switch.on.danger .knob{background:#ff5a5a}
+.qd-switch:disabled{opacity:.5;cursor:not-allowed}
+
+.qd-switchSummary{margin-top:14px;padding:9px 11px;border-radius:8px;font-size:11.5px;
+                  background:#0d1419;color:var(--tx2);border-left:3px solid var(--line2)}
+.qd-switchSummary.ok{background:rgba(34,200,138,.08);border-left-color:var(--dn);color:var(--dn)}
+.qd-switchBlockers{margin-top:8px;font-size:10.5px;color:var(--warn);line-height:1.7}
+.qd-switchNote{margin-top:14px;font-size:10px;color:var(--tx3);line-height:1.7;word-break:break-all}
+.qd-switchNote code{font-size:9.5px}
+
 /* ---------- 群聊（QQ/微信风格）---------- */
 /* 团队页工具栏 */
 .qd-teamtool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -1066,6 +1104,94 @@ const MARKDOWN_CSS = `
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML: html,
       });
+    }
+
+    /**
+     * 运行开关面板。
+     *
+     * 为什么做成弹层而不是设置页：这是一个"点一下就好"的开关，
+     * 不该让用户翻三层菜单。
+     *
+     * 三个开关的意义：
+     *   autoRun     按时间表跑整条链路（花 token）
+     *   autoCollect 只采数据（不花 token）
+     *   autoTrade   自动下单（最危险，默认关）
+     */
+    function RuntimePanel({ t, onClose }) {
+      const [state, setState] = React.useState({ phase: 'loading', data: null, error: null });
+      const [saving, setSaving] = React.useState(false);
+
+      const load = React.useCallback(async () => {
+        try {
+          const body = await jget('/quant/api/runtime');
+          setState({ phase: 'ready', data: body, error: null });
+        } catch (error) {
+          setState({ phase: 'error', data: null, error: String(error?.message ?? error) });
+        }
+      }, []);
+
+      React.useEffect(() => { void load(); }, [load]);
+
+      const toggle = async (key) => {
+        const current = state.data?.flags ?? {};
+        setSaving(true);
+        try {
+          await jpost('/quant/api/runtime', { [key]: current[key] !== true });
+          await load();
+        } catch (error) {
+          setState((prev) => ({ ...prev, error: String(error?.message ?? error) }));
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const body = () => {
+        if (state.phase === 'loading') return h('div', { className: 'qd-dim' }, '读取中…');
+        if (state.phase === 'error') {
+          return h('div', { className: 'qd-err', style: { fontSize: 11 } }, state.error);
+        }
+
+        const d = state.data;
+        const flags = d.flags ?? {};
+
+        const row = (key, label, hint, danger) => h('div', { className: 'qd-switchRow' },
+          h('div', { className: 'qd-switchText' },
+            h('div', { className: 'qd-switchLabel' }, label),
+            h('div', { className: 'qd-switchHint' }, hint)),
+          h('button', {
+            type: 'button',
+            className: 'qd-switch' + (flags[key] ? ' on' : '') + (danger ? ' danger' : ''),
+            'aria-pressed': flags[key] ? 'true' : 'false',
+            disabled: saving,
+            onClick: () => toggle(key),
+          }, h('span', { className: 'knob' })));
+
+        return h(React.Fragment, null,
+          row('autoRun', '定时自动运行',
+            '按时间表跑：07:30 采数据 → 08:00 研究 → 09:15 出计划。会消耗额度。', false),
+          row('autoCollect', '自动采集数据',
+            '只同步行情和新闻，不跑研究、不花额度。建议保持开启。', false),
+          row('autoTrade', '自动下单',
+            '通过已授权的通道真实下单。默认关闭，开启前请确认你清楚风险。', true),
+          h('div', { className: 'qd-switchSummary' + (d.willRun ? ' ok' : '') }, d.summary),
+          d.blockers?.length > 0
+            ? h('div', { className: 'qd-switchBlockers' },
+                d.blockers.map((b, i) => h('div', { key: i }, `· ${b}`)))
+            : null,
+          h('div', { className: 'qd-switchNote' },
+            '开关存在本机，不会同步到别的电脑。配置文件：',
+            h('code', { className: 'md-code' }, d.path ?? '')));
+      };
+
+      return h('div', { className: 'qd-modalMask', onClick: (e) => {
+        if (e.target === e.currentTarget) onClose();
+      } },
+        h('div', { className: 'qd-modal', role: 'dialog', 'aria-label': '运行开关' },
+          h('div', { className: 'qd-modalHd' },
+            h('b', null, '运行开关'),
+            h('span', { className: 'qd-dim', style: { fontSize: 11 } }, '这台电脑'),
+            h('button', { className: 'qd-modalX', type: 'button', onClick: onClose }, '✕')),
+          h('div', { className: 'qd-modalBody' }, body())));
     }
 
     function Node({ n, onClick }) {
@@ -2303,6 +2429,7 @@ const MARKDOWN_CSS = `
       const [approval, setApproval] = React.useState('auto');
       // 侧栏菜单默认展开，可以收起。收起后顶栏有个按钮能再打开。
       const [menuOpen, setMenuOpen] = React.useState(true);
+      const [showRuntime, setShowRuntime] = React.useState(false);
       const d = st.data;
 
       React.useEffect(() => {
@@ -2379,6 +2506,12 @@ const MARKDOWN_CSS = `
           title: menuOpen ? '收起菜单' : '展开菜单',
           onClick: () => setMenuOpen((v) => !v),
         }, menuOpen ? '◀ 收起' : '▶ 菜单'),
+        h('button', {
+          type: 'button',
+          className: 'qd-home',
+          title: '运行开关',
+          onClick: () => setShowRuntime(true),
+        }, '⚙ 开关'),
         h('div', { className: 'qd-ttl' }, t('panel'), h('small', null, new Date().toLocaleString('zh-CN'))),
         h('div', { className: 'qd-grow' }),
         h('div', { className: 'qd-kv' }, h('span', null, t('equity')), h('b', null, money(acc.totalAssets))),
@@ -2469,7 +2602,8 @@ const MARKDOWN_CSS = `
         h('span', { className: tone(acc.dailyPnl) }, t('dayPnl') + ' ' + sign(acc.dailyPnl)),
         h('span', null, mode === 'live' ? t('live') : t('simulated')));
 
-      return h('div', { className: 'qd' }, topBar, body, footer);
+      return h('div', { className: 'qd' }, topBar, body, footer,
+        showRuntime ? h(RuntimePanel, { t, onClose: () => setShowRuntime(false) }) : null);
     }
 
     class Boundary extends React.Component {

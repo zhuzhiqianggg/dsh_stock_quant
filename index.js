@@ -13,6 +13,7 @@
  */
 import { ensureFeed } from './lib/feed-boot.js';
 import { summarize, planRepairs, stewardPrompt } from './lib/steward.js';
+import { readRuntime, describeRuntime } from './lib/runtime-flags.js';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DeskStore } from './lib/store.js';
@@ -173,7 +174,12 @@ export function apply(ctx, config = {}) {
   // Off by default. Firing a point opens a fresh conversation and spends real
   // model turns, and the user must decide that for themselves rather than
   // discover it one morning.
-  const clockEnabled = config.scheduleClock === true;
+  // 开关来源有两处，取"或"：
+  //   config.scheduleClock   写死在 cordis.patch.yml 里（部署时定）
+  //   runtime.json           界面上点开的（每台机器独立）
+  // 这样新电脑上装好后不用改任何文件，界面上打开就能试运行。
+  const runtimeFlags = readRuntime(config.deskDir ?? deskDir());
+  const clockEnabled = config.scheduleClock === true || runtimeFlags.autoRun === true;
   if (clockEnabled) void (async () => {
     try {
       const { DEFAULT_POINTS, createPoint, listPoints } = await import('./lib/schedule.js');
@@ -203,7 +209,9 @@ export function apply(ctx, config = {}) {
   })();
   else {
     // Say it once at boot so the absence is a decision, not a mystery.
-    console.log('[quant-team] schedule clock is off (set scheduleClock: true to enable)');
+    console.log(
+      '[quant-team] 定时运行为关（界面 → 运行开关，或 cordis.patch.yml 的 scheduleClock: true）',
+    );
   }
 
   ctx.effect(() => () => {
@@ -258,6 +266,7 @@ export function apply(ctx, config = {}) {
               db,
               service: result.up,
               clientEnabled: config.client?.enabled === true,
+              autoRun: clockEnabled,
               tdxPath: process.env.TDX_PATH ?? 'C:\\new_tdx64',
             });
 

@@ -37,7 +37,7 @@ def run(cmd, cwd=ROOT, timeout=120):
 
 # ---------------------------------------------------------------- 1. 语法
 print("=== 1. 语法检查 ===")
-for f in ("client.js", "index.js", "lib/feed-boot.js", "lib/python-env.js", "lib/steward.js", "lib/http.js", "lib/advice.js"):
+for f in ("client.js", "index.js", "lib/feed-boot.js", "lib/python-env.js", "lib/steward.js", "lib/runtime-flags.js", "lib/http.js", "lib/advice.js"):
     path = ROOT / f
     if not path.exists():
         record(f, False, "文件不存在")
@@ -98,7 +98,7 @@ record("8 个页面都有内容", r.returncode == 0,
 print("\n=== 6. 核心测试 ===")
 for t in ("test-adopt.mjs", "test-watch.mjs", "test-watch-e2e.mjs",
           "smoke-desk.mjs", "test-desk.mjs", "test-render.mjs",
-          "test-python-env.mjs", "test-member.mjs", "test-steward.mjs"):
+          "test-python-env.mjs", "test-member.mjs", "test-steward.mjs", "test-runtime-flags.mjs"):
     path = ROOT / "tests" / t
     if not path.exists():
         continue
