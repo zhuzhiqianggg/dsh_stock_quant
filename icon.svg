@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Quant trading team">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0F2A1D"/>
+  <path d="M14 46h36" stroke="#2E7D4F" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 40l8-12 7 7 9-16" fill="none" stroke="#4ADE80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="42" cy="19" r="4" fill="#F5C542"/>
+  <rect x="17" y="41" width="5" height="5" rx="1" fill="#4ADE80"/>
+  <rect x="25" y="29" width="5" height="17" rx="1" fill="#4ADE80" opacity="0.55"/>
+  <rect x="33" y="36" width="5" height="10" rx="1" fill="#4ADE80" opacity="0.55"/>
+</svg>

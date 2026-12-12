@@ -1,0 +1,39 @@
+{
+  "name": "@local/dsh-quant-team",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Quant trading desk for DeepSeek Harness: a professional A-share and convertible-bond team with member management, a Leader that convenes rounds, a task board, an approval chain and a review ledger. Simulated by default; it never touches an order channel.",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./lib/*": "./lib/*",
+    "./ui/*": "./ui/*"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "lib/**/*.js",
+    "ui/**/*.js",
+    "data/**/*",
+    "README.md",
+    "DESIGN.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  }
+}

@@ -1,0 +1,24 @@
+# 量化交易团队：由 lib/roster.js 生成，不要手改。
+# 九个环节 + 两个把关，13 位成员，名字就是角色名。
+
+name: 量化交易团队
+description: 宏观研判 → 题材挖掘 → 板块确认 → 选股 → 分析 → 多空辩论 → 组合决策 → 交易执行 → 归因复盘；风控一票否决，数据贯穿全程。
+lead: mem_pm
+procedures:
+  lead: quant-lead
+  qa: quant-qa
+  executor: quant-executor
+members:
+  - { talent: quant-pm, id: mem_pm }
+  - { talent: quant-risk, id: mem_risk }
+  - { talent: quant-macro, id: mem_macro }
+  - { talent: quant-theme, id: mem_theme }
+  - { talent: quant-sector, id: mem_sector }
+  - { talent: quant-screener, id: mem_screener }
+  - { talent: quant-fundamental, id: mem_fundamental }
+  - { talent: quant-technical, id: mem_technical }
+  - { talent: quant-bull, id: mem_bull }
+  - { talent: quant-bear, id: mem_bear }
+  - { talent: quant-reviewer, id: mem_reviewer }
+  - { talent: quant-trader, id: mem_trader }
+  - { talent: quant-ops, id: mem_ops }

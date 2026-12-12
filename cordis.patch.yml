@@ -1,0 +1,5 @@
+# dsh-quant-team bundle patch: mounts the Host half.
+# The Client half is discovered from this package's `dsh.client` declaration.
+- insert:
+    - id: quant-team
+      name: '@local/dsh-quant-team'

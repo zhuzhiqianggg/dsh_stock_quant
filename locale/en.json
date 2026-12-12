@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "title": "Quant trading team",
+    "description": "Sidebar 量化台: a desk for an A-share and convertible-bond team. Team and member settings are editable, the leader convenes rounds, plans and orders walk an approval chain, and a bottom strip shows trading mode and open approvals. Simulated by default; it never touches an order channel."
+  },
+  "panel": "Quant trading team",
+  "strip": "Quant desk",
+  "teamStarting": "The team is working…",
+  "teamIdle": "No review record yet today",
+  "copyTeam": "Copy team catalog",
+  "copied": "Copied",
+  "copyFailed": "Copy failed: {message}"
+}
